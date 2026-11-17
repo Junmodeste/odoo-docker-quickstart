@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,operation,domain
+access_quickstart_example_user,quickstart.example user,model_quickstart_example,base.group_user,crud,

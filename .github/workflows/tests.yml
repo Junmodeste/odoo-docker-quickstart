@@ -12,12 +12,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        odoo-version: ["17", "18", "19"]
+        odoo-version: ["17", "18", "19", "20"]
     env:
       ODOO_VERSION: ${{ matrix.odoo-version }}
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
+      - name: Odoo 20 only, as documented in the README (ir.access replaces ir.model.access)
+        if: matrix.odoo-version == '20'
+        run: sed -i 's#security/ir.model.access.csv#security/ir.access.csv#' addons/quickstart_example/__manifest__.py
       - run: docker compose config --quiet
       - run: docker compose up -d --wait db
       - name: Initialise a database
@@ -52,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        odoo-version: ["17", "18", "19"]
+        odoo-version: ["17", "18", "19", "20"]
     env:
       ODOO_VERSION: ${{ matrix.odoo-version }}
     steps:

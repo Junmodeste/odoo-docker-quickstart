@@ -1,14 +1,14 @@
 # Odoo Docker Quickstart
 
 [![tests](https://github.com/Junmodeste/odoo-docker-quickstart/actions/workflows/tests.yml/badge.svg)](https://github.com/Junmodeste/odoo-docker-quickstart/actions/workflows/tests.yml)
-[![Odoo 17 | 18 | 19](https://img.shields.io/badge/Odoo-17.0%20%7C%2018.0%20%7C%2019.0-714B67)](https://www.odoo.com)
+[![Odoo 17 | 18 | 19 | 20](https://img.shields.io/badge/Odoo-17.0%20%7C%2018.0%20%7C%2019.0%20%7C%2020.0-714B67)](https://www.odoo.com)
 [![License: LGPL-3](https://img.shields.io/badge/License-LGPL--3-blue.svg)](LICENSE)
 
 🇫🇷 [Français](#français) · 🇬🇧 [English](#english)
 
 ## Français
 
-Un `docker-compose.yml` prêt à l'emploi pour lancer Odoo 17, 18 ou 19 et PostgreSQL 16 en une commande, avec volumes persistants.
+Un `docker-compose.yml` prêt à l'emploi pour lancer Odoo 17, 18, 19 ou 20 et PostgreSQL 16 en une commande, avec volumes persistants.
 Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pilotez la stack avec le `Makefile`.
 
 ### Prérequis
@@ -19,7 +19,7 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 ### Installation
 
 1. `git clone https://github.com/Junmodeste/odoo-docker-quickstart.git && cd odoo-docker-quickstart`
-2. `cp .env.example .env` puis changez `POSTGRES_PASSWORD` (et `ODOO_VERSION` si besoin : 17, 18 ou 19).
+2. `cp .env.example .env` puis changez `POSTGRES_PASSWORD` (et `ODOO_VERSION` si besoin : 17, 18, 19 ou 20).
 3. `make up` (ou `docker compose up -d`) et ouvrez http://localhost:8069.
 
 ### Commandes
@@ -36,7 +36,9 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 
 ### Module d'exemple
 
-`addons/quickstart_example/` est un module minimal (un modèle, un champ calculé, des droits d'accès, deux tests) qui s'installe tel quel sur Odoo 17, 18 et 19 : la version du manifeste (`1.0.0`) ne porte pas de préfixe, Odoo y ajoute la sienne. Copiez-le comme point de départ ou supprimez-le. La CI l'installe et le teste sur les trois versions avec `make test`, `make update-module` puis `make test-fresh`.
+`addons/quickstart_example/` est un module minimal (un modèle, un champ calculé, des droits d'accès, trois tests) qui s'installe tel quel sur Odoo 17, 18 et 19 : la version du manifeste (`1.0.0`) ne porte pas de préfixe, Odoo y ajoute la sienne. Copiez-le comme point de départ ou supprimez-le. La CI l'installe et le teste sur les quatre versions avec `make test`, `make update-module` puis `make test-fresh`.
+
+**Odoo 20** remplace `ir.model.access` et `ir.rule` par un modèle unique, `ir.access` : un fichier `ir.model.access.csv` y bloque l'installation (`KeyError: 'ir.model.access'`). Le module fournit les deux fichiers ; sur Odoo 20, remplacez dans `__manifest__.py` la ligne `"security/ir.model.access.csv"` par `"security/ir.access.csv"` (colonnes `id,name,model_id:id,group_id:id,operation,domain`, `operation` = `crud` ou une partie, ex. `r`). C'est ce que fait la CI pour la version 20.
 
 ```bash
 make up
@@ -54,7 +56,7 @@ echo "humanize==4.9.0" >> requirements.txt
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d
 ```
 
-Pour que `make` et `docker compose` l'utilisent toujours, décommentez la ligne `COMPOSE_FILE=…` de votre système dans `.env`. L'image est reconstruite à chaque `up` (`pull_policy: build`, cache Docker), donc une modification de `requirements.txt` est prise en compte sans autre commande. Sur Odoo 18 et 19 (Ubuntu 24.04), l'installation passe outre la protection PEP 668 du Python système : n'épinglez pas à d'autres versions les paquets déjà fournis par l'image (`lxml`, `psycopg2`…). La CI construit cette image et importe un paquet ajouté sur les trois versions.
+Pour que `make` et `docker compose` l'utilisent toujours, décommentez la ligne `COMPOSE_FILE=…` de votre système dans `.env`. L'image est reconstruite à chaque `up` (`pull_policy: build`, cache Docker), donc une modification de `requirements.txt` est prise en compte sans autre commande. Sur Odoo 18, 19 et 20 (Ubuntu 24.04), l'installation passe outre la protection PEP 668 du Python système : n'épinglez pas à d'autres versions les paquets déjà fournis par l'image (`lxml`, `psycopg2`…). La CI construit cette image et importe un paquet ajouté sur les quatre versions.
 
 ### Structure
 
@@ -73,9 +75,11 @@ Avant toute mise en ligne, définissez `admin_passwd` dans `config/odoo.conf` et
 
 ### Versions supportées
 
-Odoo **17.0**, **18.0** et **19.0** (images officielles `odoo:17`, `odoo:18`, `odoo:19`) avec PostgreSQL 16. Choisissez la version avec `ODOO_VERSION` dans `.env` (19 par défaut).
+Odoo **17.0**, **18.0**, **19.0** et **20.0** (images officielles `odoo:17`, `odoo:18`, `odoo:19`, `odoo:20`) avec PostgreSQL 16. Choisissez la version avec `ODOO_VERSION` dans `.env` (19 par défaut).
 
 Une base créée avec une version ne s'ouvre pas avec une autre. Pour changer de version sans perdre vos données, lancez la nouvelle version dans un projet séparé (volumes distincts) : `COMPOSE_PROJECT_NAME=odoo17 ODOO_VERSION=17 docker compose up -d`.
+
+Odoo 20 écoute par défaut sur `127.0.0.1` (0.0.0.0 jusqu'en 19) : sans la ligne `http_interface = 0.0.0.0` de `config/odoo.conf`, le port publié par Docker renvoie une réponse vide. Gardez-la si vous remplacez ce fichier.
 
 ### Licence
 
@@ -87,7 +91,7 @@ Koffi Modeste Junior — [@Junmodeste](https://github.com/Junmodeste)
 
 ## English
 
-A ready-to-use `docker-compose.yml` that starts Odoo 17, 18 or 19 and PostgreSQL 16 with one command, with persistent volumes.
+A ready-to-use `docker-compose.yml` that starts Odoo 17, 18, 19 or 20 and PostgreSQL 16 with one command, with persistent volumes.
 Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the stack with the `Makefile`.
 
 ### Requirements
@@ -98,7 +102,7 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 ### Installation
 
 1. `git clone https://github.com/Junmodeste/odoo-docker-quickstart.git && cd odoo-docker-quickstart`
-2. `cp .env.example .env` and change `POSTGRES_PASSWORD` (and `ODOO_VERSION` if needed: 17, 18 or 19).
+2. `cp .env.example .env` and change `POSTGRES_PASSWORD` (and `ODOO_VERSION` if needed: 17, 18, 19 or 20).
 3. `make up` (or `docker compose up -d`) and open http://localhost:8069.
 
 ### Commands
@@ -115,7 +119,9 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 
 ### Example module
 
-`addons/quickstart_example/` is a minimal module (one model, one computed field, access rights, two tests) that installs as is on Odoo 17, 18 and 19: its manifest version (`1.0.0`) has no series prefix, so Odoo prepends its own. Copy it as a starting point or delete it. CI installs and tests it on all three versions with `make test`, `make update-module` then `make test-fresh`.
+`addons/quickstart_example/` is a minimal module (one model, one computed field, access rights, three tests) that installs as is on Odoo 17, 18 and 19: its manifest version (`1.0.0`) has no series prefix, so Odoo prepends its own. Copy it as a starting point or delete it. CI installs and tests it on all four versions with `make test`, `make update-module` then `make test-fresh`.
+
+**Odoo 20** replaces `ir.model.access` and `ir.rule` with a single model, `ir.access`: an `ir.model.access.csv` file breaks the install there (`KeyError: 'ir.model.access'`). The module ships both files; on Odoo 20, replace the `"security/ir.model.access.csv"` line of `__manifest__.py` with `"security/ir.access.csv"` (columns `id,name,model_id:id,group_id:id,operation,domain`, `operation` = `crud` or a subset such as `r`). CI does exactly that for version 20.
 
 ```bash
 make up
@@ -133,7 +139,7 @@ echo "humanize==4.9.0" >> requirements.txt
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d
 ```
 
-To make `make` and `docker compose` always use it, uncomment the `COMPOSE_FILE=…` line for your OS in `.env`. The image is rebuilt on every `up` (`pull_policy: build`, Docker cache), so a change to `requirements.txt` is picked up with no extra command. On Odoo 18 and 19 (Ubuntu 24.04) the install overrides the PEP 668 protection of the system Python: do not pin packages already shipped by the image (`lxml`, `psycopg2`…) to other versions. CI builds this image and imports an added package on all three versions.
+To make `make` and `docker compose` always use it, uncomment the `COMPOSE_FILE=…` line for your OS in `.env`. The image is rebuilt on every `up` (`pull_policy: build`, Docker cache), so a change to `requirements.txt` is picked up with no extra command. On Odoo 18, 19 and 20 (Ubuntu 24.04) the install overrides the PEP 668 protection of the system Python: do not pin packages already shipped by the image (`lxml`, `psycopg2`…) to other versions. CI builds this image and imports an added package on all four versions.
 
 Volumes: `db-data` (PostgreSQL) and `odoo-data` (filestore, sessions). `docker compose down -v` deletes them.
 
@@ -141,9 +147,11 @@ Before going live, set `admin_passwd` in `config/odoo.conf` and put Odoo behind 
 
 ### Supported versions
 
-Odoo **17.0**, **18.0** and **19.0** (official `odoo:17`, `odoo:18`, `odoo:19` images) with PostgreSQL 16. Pick the version with `ODOO_VERSION` in `.env` (19 by default).
+Odoo **17.0**, **18.0**, **19.0** and **20.0** (official `odoo:17`, `odoo:18`, `odoo:19`, `odoo:20` images) with PostgreSQL 16. Pick the version with `ODOO_VERSION` in `.env` (19 by default).
 
 A database created with one version does not open with another. To switch versions without losing data, run the new version as a separate project (separate volumes): `COMPOSE_PROJECT_NAME=odoo17 ODOO_VERSION=17 docker compose up -d`.
+
+Odoo 20 listens on `127.0.0.1` by default (0.0.0.0 up to 19): without the `http_interface = 0.0.0.0` line of `config/odoo.conf`, the port published by Docker returns an empty reply. Keep it if you replace that file.
 
 ### License
 
