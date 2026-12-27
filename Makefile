@@ -11,7 +11,7 @@ COMPOSE = docker compose
 # Supprime la base TEST_DB et son filestore (clients PostgreSQL de l'image Odoo, variables PG* du compose).
 DROP_TEST_DB = $(COMPOSE) exec odoo sh -c 'dropdb --if-exists --force "$$1" && rm -rf "/var/lib/odoo/filestore/$$1"' _ $(TEST_DB)
 
-.PHONY: up down logs shell update-module test test-fresh backup
+.PHONY: up down logs shell update-module test test-fresh backup restore
 
 up: ## Démarre Odoo et PostgreSQL en arrière-plan
 	$(COMPOSE) up -d
@@ -46,3 +46,8 @@ backup: ## Sauvegarde la base DB et son filestore dans BACKUP_DIR : make backup 
 	$(COMPOSE) exec -T odoo odoo db dump "$(DB)" > "$(BACKUP_DIR)/$(DB).part" \
 	  || { echo "Échec de la sauvegarde de $(DB) : ne pas utiliser $(BACKUP_DIR)/$(DB).part" >&2; exit 1; }; \
 	f="$(BACKUP_DIR)/$(DB)-$$(date +%Y%m%d-%H%M%S).zip"; mv "$(BACKUP_DIR)/$(DB).part" "$$f" && echo "Sauvegarde : $$f"
+
+# Odoo refuse de charger une sauvegarde dans une base qui existe déjà. --move garde l'identifiant de la base (même base, déplacée).
+restore: ## Restaure FILE dans une nouvelle base DB : make restore FILE=backups/odoo-….zip DB=odoo_restauree
+	@test -f "$(FILE)" || (echo "Usage : make restore FILE=backups/odoo-….zip DB=odoo_restauree" && exit 1)
+	$(COMPOSE) exec -T odoo sh -c 'umask 077; cat > /tmp/restore.zip && odoo db load --move "$$1" /tmp/restore.zip' _ "$(DB)" < "$(FILE)"
