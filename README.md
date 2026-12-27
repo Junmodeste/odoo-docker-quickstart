@@ -31,8 +31,20 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 | `make logs` | Suit les logs d'Odoo |
 | `make shell DB=odoo` | Shell Python Odoo sur la base `odoo` |
 | `make update-module MODULE=mon_module DB=odoo` | Met à jour un module |
+| `make backup DB=odoo` | Sauvegarde la base et son filestore dans `backups/odoo-<date>.zip` (autre dossier : `BACKUP_DIR=…`) |
 | `make test MODULE=mon_module DB=test` | Installe ou met à jour un module et lance ses tests (`--test-tags=/mon_module`) ; utilisez une base de test |
 | `make test-fresh MODULE=mon_module` | Lance les tests du module sur une base neuve `test_mon_module` (créée par Odoo, supprimée avec son filestore si les tests passent, gardée pour analyse sinon) ; autre nom : `TEST_DB=…` |
+
+### Sauvegardes
+
+`make backup` utilise la commande `odoo db dump` de l'image officielle, sans arrêter Odoo. Le zip a le même format que celui du gestionnaire de bases d'Odoo. Il contient toutes vos données, y compris les mots de passe chiffrés des utilisateurs : `backups/` est ignoré par git, gardez-le hors de tout partage public. Un fichier `.part` est une sauvegarde interrompue, la suivante le remplace.
+
+Sans `make` (sous Windows, n'utilisez pas `>` dans PowerShell, qui abîme les fichiers binaires) :
+
+```bash
+docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
+docker compose cp odoo:/tmp/odoo.zip odoo.zip
+```
 
 ### Module d'exemple
 
@@ -114,8 +126,20 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 | `make logs` | Follow Odoo logs |
 | `make shell DB=odoo` | Odoo Python shell on database `odoo` |
 | `make update-module MODULE=my_module DB=odoo` | Update a module |
+| `make backup DB=odoo` | Back up the database and its filestore to `backups/odoo-<date>.zip` (other folder: `BACKUP_DIR=…`) |
 | `make test MODULE=my_module DB=test` | Install or update a module and run its tests (`--test-tags=/my_module`); use a test database |
 | `make test-fresh MODULE=my_module` | Run the module's tests on a brand-new `test_my_module` database (created by Odoo, dropped with its filestore when the tests pass, kept for inspection otherwise); other name: `TEST_DB=…` |
+
+### Backups
+
+`make backup` uses the `odoo db dump` command of the official image, without stopping Odoo. The zip has the same format as the one from Odoo's database manager. It holds all your data, including the users' hashed passwords: `backups/` is ignored by git, keep it out of any public share. A `.part` file is an interrupted backup, the next one replaces it.
+
+Without `make` (on Windows, do not use `>` in PowerShell, it corrupts binary files):
+
+```bash
+docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
+docker compose cp odoo:/tmp/odoo.zip odoo.zip
+```
 
 ### Example module
 

@@ -46,6 +46,8 @@ jobs:
           grep -E "0 failed, 0 error\(s\) of [1-9][0-9]* tests" fresh.log
           # The database must be gone once the tests pass.
           test "$(docker compose exec -T db psql -U odoo -d postgres -Atc "SELECT count(*) FROM pg_database WHERE datname = 'test_quickstart_example'")" = 0
+      - name: Check the data targets (backup)
+        run: bash .github/scripts/check-make.sh qs
       - if: always()
         run: docker compose down -v
 

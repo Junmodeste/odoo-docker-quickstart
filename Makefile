@@ -5,11 +5,13 @@ DB ?= odoo
 TEST_HTTP_PORT ?= 8169
 # Base jetable de `make test-fresh` (supprimée puis recréée à chaque lancement).
 TEST_DB ?= test_$(MODULE)
+# Dossier des sauvegardes sur l'hôte (ignoré par git : il contient vos données).
+BACKUP_DIR ?= backups
 COMPOSE = docker compose
 # Supprime la base TEST_DB et son filestore (clients PostgreSQL de l'image Odoo, variables PG* du compose).
 DROP_TEST_DB = $(COMPOSE) exec odoo sh -c 'dropdb --if-exists --force "$$1" && rm -rf "/var/lib/odoo/filestore/$$1"' _ $(TEST_DB)
 
-.PHONY: up down logs shell update-module test test-fresh
+.PHONY: up down logs shell update-module test test-fresh backup
 
 up: ## Démarre Odoo et PostgreSQL en arrière-plan
 	$(COMPOSE) up -d
@@ -36,3 +38,11 @@ test-fresh: ## Teste MODULE sur une base neuve TEST_DB (test_<module>), supprim�
 	$(DROP_TEST_DB)
 	$(COMPOSE) exec odoo odoo -d $(TEST_DB) -i $(MODULE) --test-enable --test-tags=/$(MODULE) --stop-after-init --http-port=$(TEST_HTTP_PORT)
 	$(DROP_TEST_DB)
+
+# Le zip passe par la sortie standard : sous Linux, l'utilisateur odoo du conteneur ne peut pas écrire dans un dossier de l'hôte.
+# Il s'appelle DB.part tant qu'il n'est pas complet ; umask 077 : lisible par vous seul.
+backup: ## Sauvegarde la base DB et son filestore dans BACKUP_DIR : make backup DB=odoo
+	@umask 077; mkdir -p "$(BACKUP_DIR)"; \
+	$(COMPOSE) exec -T odoo odoo db dump "$(DB)" > "$(BACKUP_DIR)/$(DB).part" \
+	  || { echo "Échec de la sauvegarde de $(DB) : ne pas utiliser $(BACKUP_DIR)/$(DB).part" >&2; exit 1; }; \
+	f="$(BACKUP_DIR)/$(DB)-$$(date +%Y%m%d-%H%M%S).zip"; mv "$(BACKUP_DIR)/$(DB).part" "$$f" && echo "Sauvegarde : $$f"
