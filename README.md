@@ -54,6 +54,14 @@ docker compose cp odoo:/tmp/odoo.zip odoo.zip
 
 Pour essayer une mise à jour sans risque, `make copy` crée une copie **neutralisée** : Odoo y désactive les serveurs de mail et la plupart des tâches planifiées. Vos modules doivent fournir leur propre `data/neutralize.sql` s'ils appellent un service externe. La copie coupe un instant les connexions à la base d'origine : évitez les heures de travail.
 
+**Sauvegarde planifiée** (serveur Linux) : une ligne de `crontab -e` suffit, ici chaque nuit à 2 h. Copiez aussi ces fichiers sur une autre machine : une sauvegarde qui reste sur le serveur disparaît avec lui. Pensez à faire le ménage dans les anciennes.
+
+```
+0 2 * * * cd /opt/odoo-docker-quickstart && make backup DB=odoo
+```
+
+**Changer de serveur** : `make backup` sur l'ancien, installez ce repo sur le nouveau avec la même `ODOO_VERSION` et les mêmes modules dans `addons/`, copiez le zip, puis `make up` et `make restore FILE=odoo-….zip DB=odoo`. Arrêtez l'ancien serveur avant de restaurer, sinon les deux envoient les mêmes mails.
+
 ### Module d'exemple
 
 `addons/quickstart_example/` est un module minimal (un modèle, un champ calculé, des droits d'accès, trois tests) qui s'installe tel quel sur Odoo 17, 18 et 19 : la version du manifeste (`1.0.0`) ne porte pas de préfixe, Odoo y ajoute la sienne. Copiez-le comme point de départ ou supprimez-le. La CI l'installe et le teste sur les quatre versions avec `make test`, `make update-module` puis `make test-fresh`.
@@ -156,6 +164,14 @@ docker compose cp odoo:/tmp/odoo.zip odoo.zip
 `make restore` loads the zip into a **new** database: an existing one is never overwritten. The restored database is live: its mail servers and scheduled actions start again at once. The backup must come from the same Odoo version. The last restored zip stays in the container's `/tmp/restore.zip` until the next `make down`.
 
 To try an update safely, `make copy` creates a **neutralized** copy: Odoo disables its mail servers and most scheduled actions. Your modules must ship their own `data/neutralize.sql` if they call an external service. The copy briefly cuts the connections to the source database: avoid working hours.
+
+**Scheduled backup** (Linux server): one `crontab -e` line is enough, here every night at 2 am. Copy these files to another machine too: a backup kept on the server is lost with it. Remember to clean up the old ones.
+
+```
+0 2 * * * cd /opt/odoo-docker-quickstart && make backup DB=odoo
+```
+
+**Moving to another server**: `make backup` on the old one, install this repo on the new one with the same `ODOO_VERSION` and the same modules in `addons/`, copy the zip, then `make up` and `make restore FILE=odoo-….zip DB=odoo`. Stop the old server before restoring, otherwise both send the same emails.
 
 ### Example module
 
