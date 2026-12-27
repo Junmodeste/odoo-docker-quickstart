@@ -1,0 +1,30 @@
+# Optional override for a public server: Caddy gets the certificate and serves Odoo over HTTPS.
+# Usage: set DOMAIN and ODOO_DB in .env, then docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+  odoo:
+    # Reachable through Caddy only.
+    ports: !reset []
+    # Workers enable the separate websocket port (8072). The database manager is closed and only ODOO_DB is served.
+    command:
+      - odoo
+      - --proxy-mode
+      - --workers=2
+      - --no-database-list
+      - --db-filter=^${ODOO_DB:?Set ODOO_DB in .env}$$
+
+volumes:
+  caddy-data:

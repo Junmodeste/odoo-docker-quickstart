@@ -1,0 +1,7 @@
+# Used by docker-compose.https.yml only.
+{$DOMAIN} {
+	encode zstd gzip
+	respond /web/database/* 404
+	reverse_proxy /websocket odoo:8072
+	reverse_proxy odoo:8069
+}
