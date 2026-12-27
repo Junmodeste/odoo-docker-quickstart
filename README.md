@@ -35,6 +35,7 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 | `make restore FILE=backups/odoo-….zip DB=odoo_restauree` | Restaure une sauvegarde dans une nouvelle base ; refuse d'écraser une base existante |
 | `make copy DB=odoo TO=odoo_test` | Copie une base (filestore compris) vers une base de test neutralisée |
 | `make i18n-export MODULE=mon_module DB=odoo` | Écrit le modèle de traduction `addons/mon_module/i18n/mon_module.pot` (module installé sur la base) |
+| `make help` | Liste toutes les commandes |
 | `make test MODULE=mon_module DB=test` | Installe ou met à jour un module et lance ses tests (`--test-tags=/mon_module`) ; utilisez une base de test |
 | `make test-fresh MODULE=mon_module` | Lance les tests du module sur une base neuve `test_mon_module` (créée par Odoo, supprimée avec son filestore si les tests passent, gardée pour analyse sinon) ; autre nom : `TEST_DB=…` |
 
@@ -137,6 +138,7 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 | `make restore FILE=backups/odoo-….zip DB=odoo_restored` | Restore a backup into a new database; refuses to overwrite an existing one |
 | `make copy DB=odoo TO=odoo_test` | Copy a database (filestore included) to a neutralized test database |
 | `make i18n-export MODULE=my_module DB=odoo` | Write the translation template `addons/my_module/i18n/my_module.pot` (module installed on the database) |
+| `make help` | List all the commands (in French) |
 | `make test MODULE=my_module DB=test` | Install or update a module and run its tests (`--test-tags=/my_module`); use a test database |
 | `make test-fresh MODULE=my_module` | Run the module's tests on a brand-new `test_my_module` database (created by Odoo, dropped with its filestore when the tests pass, kept for inspection otherwise); other name: `TEST_DB=…` |
 

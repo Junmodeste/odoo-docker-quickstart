@@ -60,3 +60,10 @@ before=$(cksum < "$pot")
 if "$make" i18n-export MODULE=quickstart_example DB="missing_$run"; then fail "exported from a missing database"; fi
 if exists "missing_$run"; then fail "the missing database was created"; fi
 [ "$(cksum < "$pot")" = "$before" ] || fail "a failed export changed the .pot file"
+
+echo "== help"
+"$make" help > "$tmp/help.txt"
+for target in $(sed -n 's/^\.PHONY: //p' Makefile); do
+  grep -q "^$target " "$tmp/help.txt" || fail "make help does not list $target"
+done
+echo "All checks passed."

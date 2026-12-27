@@ -11,7 +11,7 @@ COMPOSE = docker compose
 # Supprime la base TEST_DB et son filestore (clients PostgreSQL de l'image Odoo, variables PG* du compose).
 DROP_TEST_DB = $(COMPOSE) exec odoo sh -c 'dropdb --if-exists --force "$$1" && rm -rf "/var/lib/odoo/filestore/$$1"' _ $(TEST_DB)
 
-.PHONY: up down logs shell update-module test test-fresh backup restore copy i18n-export
+.PHONY: up down logs shell update-module test test-fresh backup restore copy i18n-export help
 
 up: ## Démarre Odoo et PostgreSQL en arrière-plan
 	$(COMPOSE) up -d
@@ -68,3 +68,6 @@ i18n-export: ## Écrit le modèle de traduction addons/MODULE/i18n/MODULE.pot : 
 	  || { echo "Échec : le module $(MODULE) est-il installé sur la base $(DB) ?" >&2; exit 1; }
 	@mkdir -p "addons/$(MODULE)/i18n"
 	$(COMPOSE) exec -T odoo cat /tmp/export.pot > "addons/$(MODULE)/i18n/$(MODULE).pot"
+
+help: ## Affiche cette aide
+	@sed -n 's/^\([a-z0-9-]*\):.*## \(.*\)/\1|\2/p' $(firstword $(MAKEFILE_LIST)) | awk -F'|' '{ printf "%-15s %s\n", $$1, $$2 }'
