@@ -113,7 +113,7 @@ jobs:
         odoo-version: ["17", "18", "19", "20"]
     env:
       ODOO_VERSION: ${{ matrix.odoo-version }}
-      COMPOSE_FILE: docker-compose.yml:docker-compose.https.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.https.yml:.github/https-ports.yml
       DOMAIN: localhost
       ODOO_DB: odoo
     steps:
@@ -122,6 +122,8 @@ jobs:
       - run: docker compose up -d --wait db
       - run: docker compose run --rm odoo odoo -d odoo -i base,bus --stop-after-init --no-http
       - run: docker compose up -d
-      - run: bash .github/scripts/check-https.sh
+      - name: Who holds port 443 on the runner?
+        run: sudo ss -tanp '( sport = :443 )'
+      - run: bash .github/scripts/check-https.sh 8443 8080
       - if: always()
         run: docker compose down -v
