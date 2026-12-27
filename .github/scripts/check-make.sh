@@ -42,3 +42,12 @@ if "$make" restore FILE="$zip" DB="$restored"; then fail "restore overwrote an e
 head -c 5000 "$zip" > "$tmp/truncated.zip"
 if "$make" restore FILE="$tmp/truncated.zip" DB="qs_truncated_$run"; then fail "a truncated backup was restored"; fi
 if exists "qs_truncated_$run"; then fail "a truncated backup left a database behind"; fi
+
+echo "== copy"
+copy=qs_copy_$run
+"$make" copy DB="$db" TO="$copy"
+[ "$(sql "$copy" "SELECT lower(value) FROM ir_config_parameter WHERE key = 'database.is_neutralized'")" = true ] || fail "copy not neutralized"
+[ "$(sql "$copy" "$active")" = 0 ] || fail "real mail server still active in the copy"
+[ "$(marker "$copy")" = "$run" ] || fail "filestore not copied"
+[ "$(sql "$db" "$active")" = 1 ] || fail "source database changed"
+if "$make" copy DB="$db" TO="$copy"; then fail "copy overwrote an existing database"; fi

@@ -11,7 +11,7 @@ COMPOSE = docker compose
 # Supprime la base TEST_DB et son filestore (clients PostgreSQL de l'image Odoo, variables PG* du compose).
 DROP_TEST_DB = $(COMPOSE) exec odoo sh -c 'dropdb --if-exists --force "$$1" && rm -rf "/var/lib/odoo/filestore/$$1"' _ $(TEST_DB)
 
-.PHONY: up down logs shell update-module test test-fresh backup restore
+.PHONY: up down logs shell update-module test test-fresh backup restore copy
 
 up: ## Démarre Odoo et PostgreSQL en arrière-plan
 	$(COMPOSE) up -d
@@ -51,3 +51,7 @@ backup: ## Sauvegarde la base DB et son filestore dans BACKUP_DIR : make backup 
 restore: ## Restaure FILE dans une nouvelle base DB : make restore FILE=backups/odoo-….zip DB=odoo_restauree
 	@test -f "$(FILE)" || (echo "Usage : make restore FILE=backups/odoo-….zip DB=odoo_restauree" && exit 1)
 	$(COMPOSE) exec -T odoo sh -c 'umask 077; cat > /tmp/restore.zip && odoo db load --move "$$1" /tmp/restore.zip' _ "$(DB)" < "$(FILE)"
+
+copy: ## Copie DB vers une base de test neutralisée TO : make copy DB=odoo TO=odoo_test
+	@test -n "$(TO)" || (echo "Usage : make copy TO=odoo_test [DB=odoo]" && exit 1)
+	$(COMPOSE) exec -T odoo odoo db duplicate --neutralize "$(DB)" "$(TO)"

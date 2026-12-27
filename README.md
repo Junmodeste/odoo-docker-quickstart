@@ -33,6 +33,7 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 | `make update-module MODULE=mon_module DB=odoo` | Met à jour un module |
 | `make backup DB=odoo` | Sauvegarde la base et son filestore dans `backups/odoo-<date>.zip` (autre dossier : `BACKUP_DIR=…`) |
 | `make restore FILE=backups/odoo-….zip DB=odoo_restauree` | Restaure une sauvegarde dans une nouvelle base ; refuse d'écraser une base existante |
+| `make copy DB=odoo TO=odoo_test` | Copie une base (filestore compris) vers une base de test neutralisée |
 | `make test MODULE=mon_module DB=test` | Installe ou met à jour un module et lance ses tests (`--test-tags=/mon_module`) ; utilisez une base de test |
 | `make test-fresh MODULE=mon_module` | Lance les tests du module sur une base neuve `test_mon_module` (créée par Odoo, supprimée avec son filestore si les tests passent, gardée pour analyse sinon) ; autre nom : `TEST_DB=…` |
 
@@ -48,6 +49,8 @@ docker compose cp odoo:/tmp/odoo.zip odoo.zip
 ```
 
 `make restore` charge le zip dans une base **nouvelle** : une base qui existe déjà n'est jamais écrasée. La base restaurée est active : ses serveurs de mail et ses tâches planifiées repartent aussitôt. La sauvegarde doit venir de la même version d'Odoo. Le dernier zip restauré reste dans `/tmp/restore.zip` du conteneur jusqu'au prochain `make down`.
+
+Pour essayer une mise à jour sans risque, `make copy` crée une copie **neutralisée** : Odoo y désactive les serveurs de mail et la plupart des tâches planifiées. Vos modules doivent fournir leur propre `data/neutralize.sql` s'ils appellent un service externe. La copie coupe un instant les connexions à la base d'origine : évitez les heures de travail.
 
 ### Module d'exemple
 
@@ -131,6 +134,7 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 | `make update-module MODULE=my_module DB=odoo` | Update a module |
 | `make backup DB=odoo` | Back up the database and its filestore to `backups/odoo-<date>.zip` (other folder: `BACKUP_DIR=…`) |
 | `make restore FILE=backups/odoo-….zip DB=odoo_restored` | Restore a backup into a new database; refuses to overwrite an existing one |
+| `make copy DB=odoo TO=odoo_test` | Copy a database (filestore included) to a neutralized test database |
 | `make test MODULE=my_module DB=test` | Install or update a module and run its tests (`--test-tags=/my_module`); use a test database |
 | `make test-fresh MODULE=my_module` | Run the module's tests on a brand-new `test_my_module` database (created by Odoo, dropped with its filestore when the tests pass, kept for inspection otherwise); other name: `TEST_DB=…` |
 
@@ -146,6 +150,8 @@ docker compose cp odoo:/tmp/odoo.zip odoo.zip
 ```
 
 `make restore` loads the zip into a **new** database: an existing one is never overwritten. The restored database is live: its mail servers and scheduled actions start again at once. The backup must come from the same Odoo version. The last restored zip stays in the container's `/tmp/restore.zip` until the next `make down`.
+
+To try an update safely, `make copy` creates a **neutralized** copy: Odoo disables its mail servers and most scheduled actions. Your modules must ship their own `data/neutralize.sql` if they call an external service. The copy briefly cuts the connections to the source database: avoid working hours.
 
 ### Example module
 
