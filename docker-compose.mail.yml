@@ -1,0 +1,13 @@
+# Optional override for development: Odoo sends its emails to Mailpit, which shows them and delivers nothing.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.mail.yml up -d, then http://localhost:8025
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    # This machine only: the inbox has no password.
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+  odoo:
+    # Used only when the database has no active outgoing mail server.
+    command: ["odoo", "--smtp=mailpit", "--smtp-port=1025"]
