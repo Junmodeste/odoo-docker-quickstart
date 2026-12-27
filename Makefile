@@ -11,7 +11,7 @@ COMPOSE = docker compose
 # Supprime la base TEST_DB et son filestore (clients PostgreSQL de l'image Odoo, variables PG* du compose).
 DROP_TEST_DB = $(COMPOSE) exec odoo sh -c 'dropdb --if-exists --force "$$1" && rm -rf "/var/lib/odoo/filestore/$$1"' _ $(TEST_DB)
 
-.PHONY: up down logs shell update-module test test-fresh backup restore copy
+.PHONY: up down logs shell update-module test test-fresh backup restore copy i18n-export
 
 up: ## Démarre Odoo et PostgreSQL en arrière-plan
 	$(COMPOSE) up -d
@@ -55,3 +55,16 @@ restore: ## Restaure FILE dans une nouvelle base DB : make restore FILE=backups/
 copy: ## Copie DB vers une base de test neutralisée TO : make copy DB=odoo TO=odoo_test
 	@test -n "$(TO)" || (echo "Usage : make copy TO=odoo_test [DB=odoo]" && exit 1)
 	$(COMPOSE) exec -T odoo odoo db duplicate --neutralize "$(DB)" "$(TO)"
+
+# Depuis Odoo 19, la commande `odoo i18n export` remplace l'option --i18n-export.
+# psql d'abord : jusqu'en 18, Odoo créerait une base absente au lieu de la refuser.
+# Un module non installé donne un fichier sans terme : le grep le refuse et le .pot existant n'est pas touché.
+I18N_EXPORT = psql -d "$$1" -qc "" && if [ -e /usr/lib/python3/dist-packages/odoo/cli/i18n.py ]; then odoo i18n export -d "$$1" -l pot -o /tmp/export.pot "$$2"; \
+	else odoo -d "$$1" --modules="$$2" --i18n-export=/tmp/export.pot --stop-after-init --no-http; fi && grep -q "module: $$2" /tmp/export.pot
+
+i18n-export: ## Écrit le modèle de traduction addons/MODULE/i18n/MODULE.pot : make i18n-export MODULE=mon_module DB=odoo
+	@test -n "$(MODULE)" -a -d "addons/$(MODULE)" || (echo "Usage : make i18n-export MODULE=mon_module [DB=odoo]" && exit 1)
+	@$(COMPOSE) exec -T odoo sh -c '$(I18N_EXPORT)' _ "$(DB)" "$(MODULE)" \
+	  || { echo "Échec : le module $(MODULE) est-il installé sur la base $(DB) ?" >&2; exit 1; }
+	@mkdir -p "addons/$(MODULE)/i18n"
+	$(COMPOSE) exec -T odoo cat /tmp/export.pot > "addons/$(MODULE)/i18n/$(MODULE).pot"

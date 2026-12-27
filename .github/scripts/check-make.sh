@@ -51,3 +51,12 @@ copy=qs_copy_$run
 [ "$(marker "$copy")" = "$run" ] || fail "filestore not copied"
 [ "$(sql "$db" "$active")" = 1 ] || fail "source database changed"
 if "$make" copy DB="$db" TO="$copy"; then fail "copy overwrote an existing database"; fi
+
+echo "== i18n-export"
+"$make" i18n-export MODULE=quickstart_example DB="$db"
+pot=addons/quickstart_example/i18n/quickstart_example.pot
+grep -q 'module: quickstart_example' "$pot" || fail "no term of the module in the .pot file"
+before=$(cksum < "$pot")
+if "$make" i18n-export MODULE=quickstart_example DB="missing_$run"; then fail "exported from a missing database"; fi
+if exists "missing_$run"; then fail "the missing database was created"; fi
+[ "$(cksum < "$pot")" = "$before" ] || fail "a failed export changed the .pot file"
