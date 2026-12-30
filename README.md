@@ -43,11 +43,12 @@ Déposez vos modules dans `addons/`, réglez Odoo dans `config/odoo.conf` et pil
 
 `make backup` utilise la commande `odoo db dump` de l'image officielle, sans arrêter Odoo. Le zip a le même format que celui du gestionnaire de bases d'Odoo. Il contient toutes vos données, y compris les mots de passe chiffrés des utilisateurs : `backups/` est ignoré par git, gardez-le hors de tout partage public. Un fichier `.part` est une sauvegarde interrompue, la suivante le remplace.
 
-Sans `make` (sous Windows, n'utilisez pas `>` dans PowerShell, qui abîme les fichiers binaires) :
+Sans `make` (sous Windows, n'utilisez pas `>` dans PowerShell, qui abîme les fichiers binaires). La dernière ligne efface la copie restée dans le conteneur :
 
 ```bash
 docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
 docker compose cp odoo:/tmp/odoo.zip odoo.zip
+docker compose exec odoo rm /tmp/odoo.zip
 ```
 
 `make restore` charge le zip dans une base **nouvelle** : une base qui existe déjà n'est jamais écrasée. La base restaurée est active : ses serveurs de mail et ses tâches planifiées repartent aussitôt. La sauvegarde doit venir de la même version d'Odoo. La copie du zip envoyée dans le conteneur est effacée à la fin, même si la restauration échoue.
@@ -154,11 +155,12 @@ Put your modules in `addons/`, tune Odoo in `config/odoo.conf` and drive the sta
 
 `make backup` uses the `odoo db dump` command of the official image, without stopping Odoo. The zip has the same format as the one from Odoo's database manager. It holds all your data, including the users' hashed passwords: `backups/` is ignored by git, keep it out of any public share. A `.part` file is an interrupted backup, the next one replaces it.
 
-Without `make` (on Windows, do not use `>` in PowerShell, it corrupts binary files):
+Without `make` (on Windows, do not use `>` in PowerShell, it corrupts binary files). The last line deletes the copy left in the container:
 
 ```bash
 docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
 docker compose cp odoo:/tmp/odoo.zip odoo.zip
+docker compose exec odoo rm /tmp/odoo.zip
 ```
 
 `make restore` loads the zip into a **new** database: an existing one is never overwritten. The restored database is live: its mail servers and scheduled actions start again at once. The backup must come from the same Odoo version. The copy of the zip sent to the container is deleted at the end, even if the restore fails.
