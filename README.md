@@ -50,7 +50,7 @@ docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
 docker compose cp odoo:/tmp/odoo.zip odoo.zip
 ```
 
-`make restore` charge le zip dans une base **nouvelle** : une base qui existe déjà n'est jamais écrasée. La base restaurée est active : ses serveurs de mail et ses tâches planifiées repartent aussitôt. La sauvegarde doit venir de la même version d'Odoo. Le dernier zip restauré reste dans `/tmp/restore.zip` du conteneur jusqu'au prochain `make down`.
+`make restore` charge le zip dans une base **nouvelle** : une base qui existe déjà n'est jamais écrasée. La base restaurée est active : ses serveurs de mail et ses tâches planifiées repartent aussitôt. La sauvegarde doit venir de la même version d'Odoo. La copie du zip envoyée dans le conteneur est effacée à la fin, même si la restauration échoue.
 
 Pour essayer une mise à jour sans risque, `make copy` crée une copie **neutralisée** : Odoo y désactive les serveurs de mail et la plupart des tâches planifiées. Vos modules doivent fournir leur propre `data/neutralize.sql` s'ils appellent un service externe. La copie coupe un instant les connexions à la base d'origine : évitez les heures de travail.
 
@@ -161,7 +161,7 @@ docker compose exec odoo odoo db dump odoo /tmp/odoo.zip
 docker compose cp odoo:/tmp/odoo.zip odoo.zip
 ```
 
-`make restore` loads the zip into a **new** database: an existing one is never overwritten. The restored database is live: its mail servers and scheduled actions start again at once. The backup must come from the same Odoo version. The last restored zip stays in the container's `/tmp/restore.zip` until the next `make down`.
+`make restore` loads the zip into a **new** database: an existing one is never overwritten. The restored database is live: its mail servers and scheduled actions start again at once. The backup must come from the same Odoo version. The copy of the zip sent to the container is deleted at the end, even if the restore fails.
 
 To try an update safely, `make copy` creates a **neutralized** copy: Odoo disables its mail servers and most scheduled actions. Your modules must ship their own `data/neutralize.sql` if they call an external service. The copy briefly cuts the connections to the source database: avoid working hours.
 

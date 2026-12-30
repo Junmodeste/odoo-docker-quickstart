@@ -11,6 +11,7 @@ tmp=$(mktemp -d)
 fail() { echo "FAIL: $*" >&2; exit 1; }
 sql() { docker compose exec -T odoo psql -d "$1" -Atc "$2"; }
 exists() { [ "$(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$1'")" = 1 ]; }
+no_zip() { docker compose exec -T odoo sh -c '! ls /tmp/*.zip 2>/dev/null' || fail "$1 left a copy of the database in the container"; }
 marker() { docker compose exec -T odoo cat "/var/lib/odoo/filestore/$1/zz/marker"; }
 
 # A record and a filestore file that must survive.
@@ -32,15 +33,18 @@ if "$make" backup DB="missing_$run" BACKUP_DIR="$tmp"; then fail "backup of a mi
 echo "== restore"
 restored=qs_restored_$run
 "$make" restore FILE="$zip" DB="$restored"
+no_zip "restore"
 [ "$(sql "$restored" "$active")" = 1 ] || fail "record lost or database neutralized"
 [ "$(marker "$restored")" = "$run" ] || fail "filestore not restored"
 uuid="SELECT value FROM ir_config_parameter WHERE key = 'database.uuid'"
 [ "$(sql "$restored" "$uuid")" = "$(sql "$db" "$uuid")" ] || fail "database.uuid changed"
 sql "$restored" "UPDATE ir_mail_server SET name = 'newer' WHERE name = 'real$run'"
 if "$make" restore FILE="$zip" DB="$restored"; then fail "restore overwrote an existing database"; fi
+no_zip "a refused restore"
 [ "$(sql "$restored" "$active")" = 0 ] || fail "refused restore changed the database"
 head -c 5000 "$zip" > "$tmp/truncated.zip"
 if "$make" restore FILE="$tmp/truncated.zip" DB="qs_truncated_$run"; then fail "a truncated backup was restored"; fi
+no_zip "a failed restore"
 if exists "qs_truncated_$run"; then fail "a truncated backup left a database behind"; fi
 
 echo "== copy"

@@ -48,9 +48,10 @@ backup: ## Sauvegarde la base DB et son filestore dans BACKUP_DIR : make backup 
 	f="$(BACKUP_DIR)/$(DB)-$$(date +%Y%m%d-%H%M%S).zip"; mv "$(BACKUP_DIR)/$(DB).part" "$$f" && echo "Sauvegarde : $$f"
 
 # Odoo refuse de charger une sauvegarde dans une base qui existe déjà. --move garde l'identifiant de la base (même base, déplacée).
+# Le zip contient toutes les données : il est effacé du conteneur, que la restauration réussisse ou non.
 restore: ## Restaure FILE dans une nouvelle base DB : make restore FILE=backups/odoo-….zip DB=odoo_restauree
 	@test -f "$(FILE)" || (echo "Usage : make restore FILE=backups/odoo-….zip DB=odoo_restauree" && exit 1)
-	$(COMPOSE) exec -T odoo sh -c 'umask 077; cat > /tmp/restore.zip && odoo db load --move "$$1" /tmp/restore.zip' _ "$(DB)" < "$(FILE)"
+	$(COMPOSE) exec -T odoo sh -c 'umask 077; trap "rm -f /tmp/restore.zip" EXIT; cat > /tmp/restore.zip && odoo db load --move "$$1" /tmp/restore.zip' _ "$(DB)" < "$(FILE)"
 
 copy: ## Copie DB vers une base de test neutralisée TO : make copy DB=odoo TO=odoo_test
 	@test -n "$(TO)" || (echo "Usage : make copy TO=odoo_test [DB=odoo]" && exit 1)
