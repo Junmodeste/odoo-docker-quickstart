@@ -83,3 +83,47 @@ jobs:
           exit 1
       - if: always()
         run: docker compose down -v
+
+  mail:
+    # Optional docker-compose.mail.yml: an email sent by Odoo must reach Mailpit.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        odoo-version: ["17", "18", "19", "20"]
+    env:
+      ODOO_VERSION: ${{ matrix.odoo-version }}
+      COMPOSE_FILE: docker-compose.yml:docker-compose.mail.yml
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait db
+      - run: docker compose run --rm odoo odoo -d odoo -i base,bus --stop-after-init --no-http
+      - run: docker compose up -d
+      - run: bash .github/scripts/check-mail.sh odoo
+      - if: always()
+        run: docker compose down -v
+
+  https:
+    # Optional docker-compose.https.yml: HTTPS, websocket, closed database manager, no direct access.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        odoo-version: ["17", "18", "19", "20"]
+    env:
+      ODOO_VERSION: ${{ matrix.odoo-version }}
+      COMPOSE_FILE: docker-compose.yml:docker-compose.https.yml:.github/https-ports.yml
+      DOMAIN: localhost
+      ODOO_DB: odoo
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait db
+      - run: docker compose run --rm odoo odoo -d odoo -i base,bus --stop-after-init --no-http
+      - run: docker compose up -d
+      - name: Who holds port 443 on the runner?
+        run: sudo ss -tanp '( sport = :443 )'
+      - run: bash .github/scripts/check-https.sh 8443 8080
+      - if: always()
+        run: docker compose down -v

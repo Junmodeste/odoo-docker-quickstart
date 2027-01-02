@@ -1,0 +1,6 @@
+# CI only: port 443 of the GitHub runner is sometimes already in use.
+services:
+  caddy:
+    ports: !override
+      - "8080:80"
+      - "8443:443"

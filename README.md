@@ -63,6 +63,27 @@ Pour essayer une mise à jour sans risque, `make copy` crée une copie **neutral
 
 **Changer de serveur** : `make backup` sur l'ancien, installez ce repo sur le nouveau avec la même `ODOO_VERSION` et les mêmes modules dans `addons/`, copiez le zip, puis `make up` et `make restore FILE=odoo-….zip DB=odoo`. Arrêtez l'ancien serveur avant de restaurer, sinon les deux envoient les mêmes mails.
 
+### Mails de test (facultatif)
+
+`docker-compose.mail.yml` ajoute [Mailpit](https://mailpit.axllent.org) : Odoo lui envoie ses mails, vous les lisez sur http://localhost:8025 et rien ne part vers de vrais destinataires.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mail.yml up -d
+```
+
+**Attention** : Odoo n'utilise Mailpit que si la base n'a aucun serveur de mail sortant actif. Une base restaurée avec `make restore` garde les siens et envoie donc de vrais mails : désactivez-les d'abord. Dans une copie faite avec `make copy`, les mails sont bloqués ; pour les voir dans Mailpit, archivez le serveur « neutralization - disable emails ».
+
+### Mise en ligne en HTTPS (facultatif)
+
+`docker-compose.https.yml` place Odoo derrière [Caddy](https://caddyserver.com), qui obtient et renouvelle seul le certificat Let's Encrypt.
+
+1. Faites pointer votre domaine vers le serveur et ouvrez les ports 80 et 443.
+2. Changez `POSTGRES_PASSWORD` dans `.env` avant le premier démarrage, et `admin_passwd` dans `config/odoo.conf`.
+3. Dans `.env`, décommentez `DOMAIN`, `ODOO_DB` (le nom de la base) et la ligne `COMPOSE_FILE` de `docker-compose.https.yml`, puis `make up`.
+4. Préparez la base sur votre poste, avec un mot de passe administrateur solide, puis chargez-la sur le serveur : `make backup` d'un côté, `make restore FILE=… DB=odoo` de l'autre. Le gestionnaire de bases n'est ainsi jamais exposé.
+
+Ce que la surcharge change : le port 8069 n'est plus publié, le gestionnaire de bases est fermé, seule la base `ODOO_DB` est servie, et Odoo tourne avec deux workers et un port séparé pour les notifications en direct (`/websocket`). Les commandes `make` continuent de fonctionner.
+
 ### Module d'exemple
 
 `addons/quickstart_example/` est un module minimal (un modèle, un champ calculé, des droits d'accès, trois tests) qui s'installe tel quel sur Odoo 17, 18 et 19 : la version du manifeste (`1.0.0`) ne porte pas de préfixe, Odoo y ajoute la sienne. Copiez-le comme point de départ ou supprimez-le. La CI l'installe et le teste sur les quatre versions avec `make test`, `make update-module` puis `make test-fresh`.
@@ -95,12 +116,14 @@ config/odoo.conf          configuration Odoo (montée sur /etc/odoo)
 .env.example              identifiants PostgreSQL et port à copier vers .env
 Dockerfile                image personnalisée facultative (odoo:<version> + requirements.txt)
 docker-compose.build.yml  surcharge qui active cette image
+docker-compose.mail.yml   surcharge facultative : mails de test dans Mailpit
+docker-compose.https.yml  surcharge facultative : mise en ligne en HTTPS (config/Caddyfile)
 requirements.txt          paquets Python de vos modules (image personnalisée seulement)
 ```
 
 Volumes : `db-data` (base PostgreSQL) et `odoo-data` (filestore, sessions). `docker compose down -v` les supprime.
 
-Avant toute mise en ligne, définissez `admin_passwd` dans `config/odoo.conf` et placez Odoo derrière un proxy HTTPS.
+Avant toute mise en ligne, définissez `admin_passwd` dans `config/odoo.conf` et placez Odoo derrière un proxy HTTPS (voir « Mise en ligne en HTTPS »).
 
 ### Versions supportées
 
@@ -175,6 +198,27 @@ To try an update safely, `make copy` creates a **neutralized** copy: Odoo disabl
 
 **Moving to another server**: `make backup` on the old one, install this repo on the new one with the same `ODOO_VERSION` and the same modules in `addons/`, copy the zip, then `make up` and `make restore FILE=odoo-….zip DB=odoo`. Stop the old server before restoring, otherwise both send the same emails.
 
+### Test emails (optional)
+
+`docker-compose.mail.yml` adds [Mailpit](https://mailpit.axllent.org): Odoo sends it its emails, you read them on http://localhost:8025 and nothing reaches real recipients.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mail.yml up -d
+```
+
+**Warning**: Odoo uses Mailpit only when the database has no active outgoing mail server. A database restored with `make restore` keeps its own and therefore sends real emails: disable them first. In a copy made with `make copy`, emails are blocked; to see them in Mailpit, archive the "neutralization - disable emails" server.
+
+### Going live over HTTPS (optional)
+
+`docker-compose.https.yml` puts Odoo behind [Caddy](https://caddyserver.com), which gets and renews the Let's Encrypt certificate by itself.
+
+1. Point your domain to the server and open ports 80 and 443.
+2. Change `POSTGRES_PASSWORD` in `.env` before the first start, and `admin_passwd` in `config/odoo.conf`.
+3. In `.env`, uncomment `DOMAIN`, `ODOO_DB` (the database name) and the `COMPOSE_FILE` line of `docker-compose.https.yml`, then `make up`.
+4. Prepare the database on your own machine, with a strong administrator password, then load it on the server: `make backup` on one side, `make restore FILE=… DB=odoo` on the other. The database manager is never exposed this way.
+
+What the override changes: port 8069 is no longer published, the database manager is closed, only the `ODOO_DB` database is served, and Odoo runs with two workers and a separate port for live notifications (`/websocket`). The `make` commands keep working.
+
 ### Example module
 
 `addons/quickstart_example/` is a minimal module (one model, one computed field, access rights, three tests) that installs as is on Odoo 17, 18 and 19: its manifest version (`1.0.0`) has no series prefix, so Odoo prepends its own. Copy it as a starting point or delete it. CI installs and tests it on all four versions with `make test`, `make update-module` then `make test-fresh`.
@@ -201,7 +245,7 @@ To make `make` and `docker compose` always use it, uncomment the `COMPOSE_FILE=�
 
 Volumes: `db-data` (PostgreSQL) and `odoo-data` (filestore, sessions). `docker compose down -v` deletes them.
 
-Before going live, set `admin_passwd` in `config/odoo.conf` and put Odoo behind an HTTPS proxy.
+Before going live, set `admin_passwd` in `config/odoo.conf` and put Odoo behind an HTTPS proxy (see "Going live over HTTPS").
 
 ### Supported versions
 
