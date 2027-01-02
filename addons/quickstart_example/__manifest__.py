@@ -4,7 +4,7 @@
     # No series prefix: Odoo prepends the running version (17.0.1.0.0, 18.0.1.0.0, 19.0.1.0.0).
     "version": "1.0.0",
     "category": "Hidden",
-    "author": "Koffi Modeste Junior",
+    "author": "Modeste Junior Koffi",
     "website": "https://github.com/Junmodeste/odoo-docker-quickstart",
     "license": "LGPL-3",
     "depends": ["base"],
