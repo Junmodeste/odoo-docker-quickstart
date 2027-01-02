@@ -138,7 +138,7 @@ Odoo 20 écoute par défaut sur `127.0.0.1` (0.0.0.0 jusqu'en 19) : sans la lign
 
 ### Auteur
 
-Koffi Modeste Junior — [@Junmodeste](https://github.com/Junmodeste)
+Modeste Junior Koffi — [@Junmodeste](https://github.com/Junmodeste)
 
 ## English
 
@@ -259,4 +259,4 @@ Odoo 20 listens on `127.0.0.1` by default (0.0.0.0 up to 19): without the `http_
 
 ### Author
 
-Koffi Modeste Junior — [@Junmodeste](https://github.com/Junmodeste)
+Modeste Junior Koffi — [@Junmodeste](https://github.com/Junmodeste)
